@@ -3,19 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3730a3">
 <title>اختبارات رياضيات الحادي عشر العلمي</title>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div>
-    <h1>رياضيات الحادي عشر العلمي</h1>
-    <p>اختبارات الدروس والوحدات، ولكل اختبار محاولتان.</p>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">11</span>
+      <div class="brand-text">
+        <p class="eyebrow">الرياضيات · الاختبارات الإلكترونية</p>
+        <h1>رياضيات الحادي عشر العلمي</h1>
+        <p class="sub">اختبارات دروس الوحدتين الأولى والثانية، ولكل اختبار محاولتان.</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="chip chip--solid">الفصل الدراسي الأول</span>
+      <span class="chip">الشعب: أ · ب · ج · د</span>
+    </div>
   </div>
-  <svg viewBox="0 0 120 100" aria-hidden="true"><path d="M60 55V8M60 55L112 80M60 55L10 82" /><path class="v" d="M60 55L94 24"/><circle cx="94" cy="24" r="4"/></svg>
 </header>
-<main id="app"></main>
+<main id="app" class="wrap"></main>
+<footer class="site-footer">
+  <div class="wrap">تُحفظ الإجابات تلقائياً أثناء الاختبار، وتظهر الإجابات الصحيحة بعد المحاولة الثانية.</div>
+</footer>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
