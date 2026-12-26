@@ -20,17 +20,20 @@ function home() {
   const list = QUIZZES.filter(q => q.unit === unit);
   const unitName = unit === 1 ? "المتجهات والهندسة الفراغية" : "الأنظمة والمعادلات";
   const total = list.reduce((s, q) => s + q.questions.length, 0);
-  const row = q => {
+  const UNIT_GLYPH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></svg>`;
+  const row = (q, i) => {
     const m = q.title.match(/^([٠-٩]+-[٠-٩]+):\s*(.+)$/);
     const code = m ? m[1] : "";
     const name = m ? m[2] : q.title;
-    return `<button data-q="${q.id}" class="row${q.isUnit ? " row--unit" : ""}">
-      <span class="row-main">${code ? `<span class="row-code">${esc(code)}</span>` : ""}<span class="row-text">${esc(name)}</span></span>
-      <span class="row-meta"><span class="count">${AR(q.questions.length)} سؤالاً</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+    const badge = code ? `<span class="row-code">${esc(code)}</span>` : `<span class="row-code row-code--unit">${UNIT_GLYPH}</span>`;
+    return `<button data-q="${q.id}" class="row${q.isUnit ? " row--unit" : ""}" style="--i:${i}">
+      ${badge}
+      <span class="row-main"><span class="row-text">${esc(name)}</span><span class="count">${AR(q.questions.length)} سؤالاً</span></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>`;
   };
-  app.innerHTML = `<div class="segmented" role="tablist" aria-label="اختيار الوحدة">${[1,2].map(u => `<button data-u="${u}" role="tab" aria-pressed="${u===unit}">${u===1?"الوحدة الأولى":"الوحدة الثانية"}</button>`).join("")}</div>
-  <div class="unit-head"><div><h2>${unitName}</h2><p>${AR(list.length)} اختبارات · ${AR(total)} سؤالاً</p></div><span class="chip">محاولتان لكل اختبار</span></div>
+  app.innerHTML = `<div class="segmented" role="tablist" aria-label="اختيار الوحدة" data-active="${unit}">${[1,2].map(u => `<button data-u="${u}" role="tab" aria-pressed="${u===unit}">${u===1?"الوحدة الأولى":"الوحدة الثانية"}</button>`).join("")}</div>
+  <div class="unit-head"><div><p class="section-kicker">اختر درساً للبدء</p><h2><svg class="tick-glyph" viewBox="0 0 26 12" aria-hidden="true"><path d="M1 10.5h24M6 10.5V5.5M13 10.5V3M20 10.5V7.5"/></svg>${unitName}</h2><p class="unit-meta-line">${AR(list.length)} اختبارات · ${AR(total)} سؤالاً</p></div><span class="chip">محاولتان لكل اختبار</span></div>
   <div class="list">${list.map(row).join("")}</div>`;
   app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { unit = +b.dataset.u; home(); });
   app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => login(QUIZZES.find(q => q.id === b.dataset.q)));
@@ -44,12 +47,13 @@ async function login(quiz) {
   const fixed = Object.keys(roster).length > 0, me = store.get("me") || {};
   const opts = (a, sel) => `<option value="">اختر…</option>` + a.map(x => `<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
   app.innerHTML = `<div class="card login-card">
+  <div class="card-head"><span class="pill">${AR(quiz.questions.length)} سؤالاً</span><span class="pill pill--amber">محاولتان</span></div>
   <p class="eyebrow">بيانات الطالب</p>
   <h2>${esc(quiz.title)}</h2>
   <p class="who">${fixed ? "اختر شعبتك واسمك من القائمة، ثم ابدأ الاختبار." : "اختر الشعبة واكتب اسمك الرباعي، ثم ابدأ الاختبار."}</p>
   <div class="fields">
   <label class="field">الشعبة<select id="sec">${opts(fixed ? Object.keys(roster) : SECTIONS, me.section)}</select></label>
-  <label class="field">${fixed ? 'الاسم<select id="name"></select>' : 'الاسم الرباعي<input id="name" autocomplete="name">'}</label>
+  <label class="field">${fixed ? 'الاسم<select id="name"></select>' : 'الاسم الرباعي<input id="name" autocomplete="name" placeholder="مثال: محمد أحمد علي سالم">'}</label>
   </div>
   <p class="msg" id="msg" role="alert"></p>
   <div class="actions"><button class="btn main" id="go">ابدأ الاختبار</button><button class="btn" id="back">رجوع</button></div></div>`;
@@ -77,7 +81,7 @@ function take(quiz, who, attempt) {
   const n = quiz.questions.length, L = ["أ","ب","جـ","د"];
   app.innerHTML = `<div class="quiz-head"><p class="eyebrow">المحاولة ${AR(attempt)} من ٢</p><h2>${esc(quiz.title)}</h2><p class="who">${esc(who.name)} · شعبة ${esc(who.section)}</p></div>
   <div class="bar"><div class="bar-top"><span id="count"></span><span class="bar-hint">تقدّمك في الاختبار</span></div><progress id="prog" max="${n}" value="0"></progress></div>
-  <div class="questions">${quiz.questions.map((q, i) => `<fieldset><legend>${AR(i+1)}) ${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}" ${d.answers[i]===j?"checked":""}><span>${L[j]}) ${o}</span></label>`).join("")}</div></fieldset>`).join("")}</div>
+  <div class="questions">${quiz.questions.map((q, i) => `<fieldset style="--i:${Math.min(i,5)}"><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}" ${d.answers[i]===j?"checked":""}><span>${L[j]}) ${o}</span></label>`).join("")}</div></fieldset>`).join("")}</div>
   <p class="msg" id="msg" role="alert"></p>
   <div class="actions"><button class="btn main" id="send">سلّم الاختبار</button><button class="btn" id="back">خروج</button></div>`;
   scrollTo(0, 0);
@@ -98,13 +102,29 @@ function take(quiz, who, attempt) {
   };
 }
 
+function countUp(el, to, ms) {
+  if (!el) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = AR(to); return; }
+  const t0 = performance.now();
+  const tick = now => {
+    const p = Math.min(1, (now - t0) / ms);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = AR(Math.round(to * eased));
+    if (p < 1) requestAnimationFrame(tick); else el.textContent = AR(to);
+  };
+  requestAnimationFrame(tick);
+}
+
 function result(quiz, answers, r) {
   const L = ["أ","ب","جـ","د"];
-  app.innerHTML = `<div class="card result-card"><p class="eyebrow">نتيجتك</p><p class="score-label">${esc(quiz.title)}</p><div class="score">${AR(r.score)}<small> / ${AR(r.total)}</small></div>
+  app.innerHTML = `<div class="card result-card"><p class="eyebrow">نتيجتك</p><p class="score-label">${esc(quiz.title)}</p><div class="score"><span id="scoreNum">٠</span><small> / ${AR(r.total)}</small></div>
+  <div class="score-bar"><span id="scoreBar"></span></div>
   <p class="result-note">${r.correct ? "هذه مراجعة إجاباتك، مع الإجابات الصحيحة أدناه." : "تم حفظ علامتك. تظهر الإجابات الصحيحة بعد المحاولة الثانية."}</p>
   <div class="actions"><button class="btn main" id="back">العودة للاختبارات</button></div></div>` +
-  (r.correct ? `<p class="review-head">مراجعة الإجابات</p><div class="questions">` + quiz.questions.map((q, i) => `<fieldset><legend>${AR(i+1)}) ${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label class="${j===r.correct[i]?"ok":j===answers[i]?"no":""}"><span>${L[j]}) ${o}${j===r.correct[i]?" ✓":j===answers[i]?" ✗":""}</span></label>`).join("")}</div></fieldset>`).join("") + `</div>` : "");
+  (r.correct ? `<p class="review-head">مراجعة الإجابات</p><div class="questions">` + quiz.questions.map((q, i) => `<fieldset><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label class="${j===r.correct[i]?"ok":j===answers[i]?"no":""}"><span>${L[j]}) ${o}${j===r.correct[i]?" ✓":j===answers[i]?" ✗":""}</span></label>`).join("")}</div></fieldset>`).join("") + `</div>` : "");
   $("#back").onclick = home;
   scrollTo(0, 0);
+  countUp($("#scoreNum"), r.score, 700);
+  requestAnimationFrame(() => { const b = $("#scoreBar"); if (b) b.style.width = (r.total ? Math.round(r.score / r.total * 100) : 0) + "%"; });
 }
 home();
