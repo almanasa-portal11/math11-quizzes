@@ -1,0 +1,40 @@
+/* ملفات خط ثمانية اختيارية داخل مجلد fonts */
+@font-face{font-family:Thmanyah;src:url(fonts/thmanyah-regular.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Thmanyah;src:url(fonts/thmanyah-bold.woff2);font-weight:700 800;font-display:swap}
+:root{--ink:#14284b;--blue:#2456d6;--bg:#f5f7fb;--card:#fff;--line:#dbe2ef;--ok:#12805c;--no:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1.05rem/1.9 Thmanyah,Tajawal,Tahoma,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:2rem max(1rem,calc(50% - 400px));background:var(--ink) linear-gradient(#ffffff12 1px,transparent 1px) 0 0/24px 24px;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);color:#fff}
+h1{margin:0;font-size:clamp(1.4rem,5vw,2.2rem);line-height:1.4}
+header p{margin:.3rem 0 0;opacity:.85}
+header svg{width:clamp(70px,20vw,130px);flex:none;stroke:#fff;stroke-width:2;fill:#7fe0c0}
+header .v{stroke:#7fe0c0;stroke-width:3}
+main{max-width:832px;margin:auto;padding:1rem}
+h2{font-size:1.25rem;margin:1.5rem 0 .75rem}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.6rem 1.1rem}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:1rem}
+.list button{display:flex;justify-content:space-between;gap:1rem;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:right;padding:1rem}
+.list button:last-child{border:0}
+.list button:hover{background:#eef3ff}
+.list small{white-space:nowrap;opacity:.7}
+.list .unit{background:#eaf0ff;font-weight:800}
+.panel,fieldset{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem;margin:0 0 1rem}
+label.field{display:block;margin-bottom:.8rem}
+.field input,.field select{display:block;width:100%;padding:.65rem;border:1px solid var(--line);border-radius:10px;background:#fff}
+legend{float:right;width:100%;font-weight:700;margin-bottom:.6rem}
+.opts{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.5rem}
+.opts label{display:flex;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;cursor:pointer}
+.opts label:has(:checked){border-color:var(--blue);background:#eaf0ff}
+.opts label.ok{border-color:var(--ok);background:#e6f5ee}
+.opts label.no{border-color:var(--no);background:#fdecea}
+.bar{position:sticky;top:0;background:var(--bg);padding:.6rem 0;z-index:2}
+progress{width:100%;height:8px;accent-color:var(--blue)}
+.score{text-align:center;font-size:2.6rem;font-weight:800}
+.msg{color:var(--no);font-weight:700;min-height:1.5em}
+sup,sub{line-height:0}
