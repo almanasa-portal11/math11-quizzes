@@ -43,7 +43,7 @@ function home() {
     </button>`;
   };
   app.innerHTML = `<div class="segmented" role="tablist" aria-label="اختيار الوحدة" data-active="${unit}">${[1,2].map(u => `<button data-u="${u}" role="tab" aria-pressed="${u===unit}">${u===1?"الوحدة الأولى":"الوحدة الثانية"}</button>`).join("")}</div>
-  <div class="unit-head"><div><p class="section-kicker">اختر درساً للبدء</p><h2><svg class="tick-glyph" viewBox="0 0 26 12" aria-hidden="true"><path d="M1 10.5h24M6 10.5V5.5M13 10.5V3M20 10.5V7.5"/></svg>${unitName}</h2><p class="unit-meta-line">${AR(list.length)} اختبارات · ${AR(total)} سؤالاً</p></div><span class="chip">محاولتان لكل اختبار</span></div>
+  <div class="unit-head"><div><p class="section-kicker">اختر درساً للبدء</p><h2><svg class="tick-glyph" viewBox="0 0 26 12" aria-hidden="true"><path d="M1 10.5h24M6 10.5V5.5M13 10.5V3M20 10.5V7.5"/></svg>${unitName}</h2><p class="unit-meta-line">${AR(list.length)} اختبارات · ${AR(total)} سؤالاً</p></div><span class="chip">ثلاث محاولات لكل اختبار</span></div>
   <div class="list">${list.map(row).join("")}</div>`;
   app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { unit = +b.dataset.u; home(); });
   app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => login(QUIZZES.find(q => q.id === b.dataset.q)));
@@ -57,7 +57,7 @@ async function login(quiz) {
   const fixed = Object.keys(roster).length > 0, me = store.get(NS + "me") || {};
   const opts = (a, sel) => `<option value="">اختر…</option>` + a.map(x => `<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
   app.innerHTML = `<div class="card login-card">
-  <div class="card-head"><span class="pill">${AR(quiz.questions.length)} سؤالاً</span><span class="pill pill--amber">محاولتان</span></div>
+  <div class="card-head"><span class="pill">${AR(quiz.questions.length)} سؤالاً</span><span class="pill pill--amber">ثلاث محاولات</span></div>
   <p class="eyebrow">بيانات الطالب</p>
   <h2>${esc(quiz.title)}</h2>
   <p class="who">${fixed ? "اختر شعبتك واسمك من القائمة، ثم ابدأ الاختبار." : "اختر الشعبة واكتب اسمك الرباعي، ثم ابدأ الاختبار."}</p>
@@ -77,7 +77,7 @@ async function login(quiz) {
     $("#go").disabled = true; $("#msg").textContent = "";
     try {
       const s = await api({ action: "start", quiz: quiz.id, ...who });
-      if (s.used >= 2) { $("#msg").textContent = `استخدمت المحاولتين. أعلى علامة لك: ${AR(s.best)} من ${AR(quiz.questions.length)}`; return; }
+      if (s.used >= 3) { $("#msg").textContent = `استخدمت المحاولات الثلاث. أعلى علامة لك: ${AR(s.best)} من ${AR(quiz.questions.length)}`; return; }
       store.set(NS + "me", who);
       take(quiz, who, s.used + 1);
     } catch (e) { $("#msg").textContent = errorText(e); }
@@ -92,7 +92,7 @@ function take(quiz, who, attempt) {
     d = { answers: quiz.questions.map(() => -1), id: Date.now() + "-" + Math.random().toString(36).slice(2) };
   }
   const n = quiz.questions.length, L = ["أ","ب","جـ","د"];
-  app.innerHTML = `<div class="quiz-head"><p class="eyebrow">المحاولة ${AR(attempt)} من ٢</p><h2>${esc(quiz.title)}</h2><p class="who">${esc(who.name)} · شعبة ${esc(who.section)}</p></div>
+  app.innerHTML = `<div class="quiz-head"><p class="eyebrow">المحاولة ${AR(attempt)} من ٣</p><h2>${esc(quiz.title)}</h2><p class="who">${esc(who.name)} · شعبة ${esc(who.section)}</p></div>
   <div class="bar"><div class="bar-top"><span id="count"></span><span class="bar-hint">تقدّمك في الاختبار</span></div><progress id="prog" max="${n}" value="0"></progress></div>
   <div class="questions">${quiz.questions.map((q, i) => `<fieldset style="--i:${Math.min(i,5)}"><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}" ${d.answers[i]===j?"checked":""}><span>${L[j]}) ${o}</span></label>`).join("")}</div></fieldset>`).join("")}</div>
   <p class="msg" id="msg" role="alert"></p>
@@ -130,14 +130,33 @@ function countUp(el, to, ms) {
 
 function result(quiz, answers, r) {
   const L = ["أ","ب","جـ","د"];
+  const wrong = Array.isArray(r.wrong) ? r.wrong : [];
   app.innerHTML = `<div class="card result-card"><p class="eyebrow">نتيجتك</p><p class="score-label">${esc(quiz.title)}</p><div class="score"><span id="scoreNum">٠</span><small> / ${AR(r.total)}</small></div>
   <div class="score-bar"><span id="scoreBar"></span></div>
-  <p class="result-note">${r.correct ? "هذه مراجعة إجاباتك، مع الإجابات الصحيحة أدناه." : "تم حفظ علامتك. تظهر الإجابات الصحيحة بعد المحاولة الثانية."}</p>
-  <div class="actions"><button class="btn main" id="back">العودة للاختبارات</button></div></div>` +
-  (r.correct ? `<p class="review-head">مراجعة الإجابات</p><div class="questions">` + quiz.questions.map((q, i) => `<fieldset><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label class="${j===r.correct[i]?"ok":j===answers[i]?"no":""}"><span>${L[j]}) ${o}${j===r.correct[i]?" ✓":j===answers[i]?" ✗":""}</span></label>`).join("")}</div></fieldset>`).join("") + `</div>` : "");
+  <p class="result-note">${r.correct ? "هذه نتيجتك. اضغط «إظهار الأخطاء» لمراجعة الأسئلة التي أخطأت فيها مع الإجابات الصحيحة." : `تم حفظ علامتك (المحاولة ${AR(r.attempt)} من ${AR(r.max)}). اضغط «إظهار الأخطاء» لمراجعة أسئلتك؛ وتظهر الإجابات الصحيحة بعد المحاولة الثالثة.`}</p>
+  <div class="actions">${wrong.length ? `<button class="btn main" id="showErr">إظهار الأخطاء (${AR(wrong.length)})</button>` : ""}<button class="btn" id="back">العودة للاختبارات</button></div>
+  <div id="errBox"></div></div>`;
   $("#back").onclick = home;
   focusApp();
   countUp($("#scoreNum"), r.score, 700);
   requestAnimationFrame(() => { const b = $("#scoreBar"); if (b) b.style.width = (r.total ? Math.round(r.score / r.total * 100) : 0) + "%"; });
+  const btn = $("#showErr");
+  if (btn) btn.onclick = () => {
+    const box = $("#errBox");
+    if (box.dataset.open === "1") { box.innerHTML = ""; box.dataset.open = "0"; btn.textContent = `إظهار الأخطاء (${AR(wrong.length)})`; return; }
+    box.dataset.open = "1";
+    btn.textContent = "إخفاء الأخطاء";
+    const head = r.correct ? "مراجعة الأخطاء مع الإجابات الصحيحة" : "مراجعة الأخطاء";
+    box.innerHTML = `<p class="review-head">${head}</p><div class="questions">` + wrong.map(i => {
+      const q = quiz.questions[i];
+      return `<fieldset><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend>${q.img ? `<div class="qfig"><img src="${q.img}" alt="شكل السؤال" loading="lazy"></div>` : ""}<div class="opts">${q.o.map((o, j) => {
+        const ok = r.correct ? j === r.correct[i] : false;
+        const mine = j === answers[i];
+        return `<label class="${ok ? "ok" : mine ? "no" : ""}"><span>${L[j]}) ${o}${ok ? " ✓" : mine ? " ✗ (إجابتك)" : ""}</span></label>`;
+      }).join("")}</div></fieldset>`;
+    }).join("") + `</div>`;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 }
 home();
+
