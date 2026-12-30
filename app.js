@@ -14,6 +14,7 @@ const focusApp = () => requestAnimationFrame(() => {
   const y = el.getBoundingClientRect().top + window.scrollY - off - 8;
   window.scrollTo(0, Math.max(0, y));
 });
+const NS = "math11:";
 let unit = 1, roster = null;
 
 async function api(body) {
@@ -53,7 +54,7 @@ async function login(quiz) {
   app.innerHTML = `<div class="card login-card"><p class="who">جارٍ التحميل…</p></div>`;
   try { roster = roster || (await api({ action: "roster" })).students; }
   catch (e) { app.innerHTML = `<div class="card"><p class="msg">${esc(errorText(e))}</p><div class="actions"><button class="btn" id="back">رجوع</button></div></div>`; $("#back").onclick = home; return; }
-  const fixed = Object.keys(roster).length > 0, me = store.get("me") || {};
+  const fixed = Object.keys(roster).length > 0, me = store.get(NS + "me") || {};
   const opts = (a, sel) => `<option value="">اختر…</option>` + a.map(x => `<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
   app.innerHTML = `<div class="card login-card">
   <div class="card-head"><span class="pill">${AR(quiz.questions.length)} سؤالاً</span><span class="pill pill--amber">محاولتان</span></div>
@@ -77,7 +78,7 @@ async function login(quiz) {
     try {
       const s = await api({ action: "start", quiz: quiz.id, ...who });
       if (s.used >= 2) { $("#msg").textContent = `استخدمت المحاولتين. أعلى علامة لك: ${AR(s.best)} من ${AR(quiz.questions.length)}`; return; }
-      store.set("me", who);
+      store.set(NS + "me", who);
       take(quiz, who, s.used + 1);
     } catch (e) { $("#msg").textContent = errorText(e); }
     finally { const b = $("#go"); if (b) b.disabled = false; }
@@ -85,8 +86,11 @@ async function login(quiz) {
 }
 
 function take(quiz, who, attempt) {
-  const key = ["draft", quiz.id, who.section, who.name, attempt].join("|");
-  const d = store.get(key) || { answers: quiz.questions.map(() => -1), id: Date.now() + "-" + Math.random().toString(36).slice(2) };
+  const key = [NS + "draft", quiz.id, who.section, who.name, attempt].join("|");
+  let d = store.get(key);
+  if (!d || !Array.isArray(d.answers) || d.answers.length !== quiz.questions.length) {
+    d = { answers: quiz.questions.map(() => -1), id: Date.now() + "-" + Math.random().toString(36).slice(2) };
+  }
   const n = quiz.questions.length, L = ["أ","ب","جـ","د"];
   app.innerHTML = `<div class="quiz-head"><p class="eyebrow">المحاولة ${AR(attempt)} من ٢</p><h2>${esc(quiz.title)}</h2><p class="who">${esc(who.name)} · شعبة ${esc(who.section)}</p></div>
   <div class="bar"><div class="bar-top"><span id="count"></span><span class="bar-hint">تقدّمك في الاختبار</span></div><progress id="prog" max="${n}" value="0"></progress></div>
@@ -96,7 +100,7 @@ function take(quiz, who, attempt) {
   focusApp();
   let confirmed = false;
   const update = () => { const c = d.answers.filter(a => a >= 0).length; $("#count").textContent = `أجبت ${AR(c)} من ${AR(n)}`; $("#prog").value = c; store.set(key, d); };
-  app.querySelectorAll("input").forEach(el => el.onchange = () => { d.answers[+el.name.slice(1)] = +el.value; confirmed = false; $("#send").textContent = "سلّم الاختبار"; update(); });
+  app.querySelectorAll("input").forEach(el => el.onchange = () => { d.answers[+el.name.slice(1)] = +el.value; confirmed = false; $("#send").textContent = "سلّم الاختبار"; const m = $("#msg"); if (m) m.textContent = ""; update(); });
   update();
   $("#back").onclick = home;
   $("#send").onclick = async () => {
