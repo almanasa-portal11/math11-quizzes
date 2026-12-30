@@ -5,6 +5,15 @@ const store = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+// ينقل العرض إلى بداية منطقة الاختبار نفسها بدل القفز إلى أعلى الصفحة
+const focusApp = () => requestAnimationFrame(() => {
+  const el = document.querySelector("#app");
+  if (!el) return;
+  const head = document.querySelector(".masthead");
+  const off = head ? head.getBoundingClientRect().height : 0;
+  const y = el.getBoundingClientRect().top + window.scrollY - off - 8;
+  window.scrollTo(0, Math.max(0, y));
+});
 let unit = 1, roster = null;
 
 async function api(body) {
@@ -40,8 +49,8 @@ function home() {
 }
 
 async function login(quiz) {
-  scrollTo(0, 0);
-  app.innerHTML = `<div class="card"><p class="who">جارٍ التحميل…</p></div>`;
+  focusApp();
+  app.innerHTML = `<div class="card login-card"><p class="who">جارٍ التحميل…</p></div>`;
   try { roster = roster || (await api({ action: "roster" })).students; }
   catch (e) { app.innerHTML = `<div class="card"><p class="msg">${esc(errorText(e))}</p><div class="actions"><button class="btn" id="back">رجوع</button></div></div>`; $("#back").onclick = home; return; }
   const fixed = Object.keys(roster).length > 0, me = store.get("me") || {};
@@ -84,7 +93,7 @@ function take(quiz, who, attempt) {
   <div class="questions">${quiz.questions.map((q, i) => `<fieldset style="--i:${Math.min(i,5)}"><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}" ${d.answers[i]===j?"checked":""}><span>${L[j]}) ${o}</span></label>`).join("")}</div></fieldset>`).join("")}</div>
   <p class="msg" id="msg" role="alert"></p>
   <div class="actions"><button class="btn main" id="send">سلّم الاختبار</button><button class="btn" id="back">خروج</button></div>`;
-  scrollTo(0, 0);
+  focusApp();
   let confirmed = false;
   const update = () => { const c = d.answers.filter(a => a >= 0).length; $("#count").textContent = `أجبت ${AR(c)} من ${AR(n)}`; $("#prog").value = c; store.set(key, d); };
   app.querySelectorAll("input").forEach(el => el.onchange = () => { d.answers[+el.name.slice(1)] = +el.value; confirmed = false; $("#send").textContent = "سلّم الاختبار"; update(); });
@@ -123,7 +132,7 @@ function result(quiz, answers, r) {
   <div class="actions"><button class="btn main" id="back">العودة للاختبارات</button></div></div>` +
   (r.correct ? `<p class="review-head">مراجعة الإجابات</p><div class="questions">` + quiz.questions.map((q, i) => `<fieldset><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend><div class="opts">${q.o.map((o, j) => `<label class="${j===r.correct[i]?"ok":j===answers[i]?"no":""}"><span>${L[j]}) ${o}${j===r.correct[i]?" ✓":j===answers[i]?" ✗":""}</span></label>`).join("")}</div></fieldset>`).join("") + `</div>` : "");
   $("#back").onclick = home;
-  scrollTo(0, 0);
+  focusApp();
   countUp($("#scoreNum"), r.score, 700);
   requestAnimationFrame(() => { const b = $("#scoreBar"); if (b) b.style.width = (r.total ? Math.round(r.score / r.total * 100) : 0) + "%"; });
 }
